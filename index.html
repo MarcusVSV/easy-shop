@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carrinho">
+<title>Carrinho</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #263348;
+    --accent: #34d399;
+    --accent-dim: #065f46;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --danger: #f87171;
+    --danger-dim: #450a0a;
+    --border: #334155;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── HEADER TOTAL ── */
+  #header {
+    background: var(--surface);
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+  }
+  #header-left { display: flex; flex-direction: column; gap: 2px; }
+  #total-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  #total-value { font-size: 36px; font-weight: 700; color: var(--accent); line-height: 1; letter-spacing: -0.02em; }
+  #item-count { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  #clear-btn {
+    background: var(--danger-dim); color: var(--danger);
+    border: 1px solid #7f1d1d; border-radius: 10px;
+    padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+
+  /* ── PAINEL DA RODA (NO TOPO) ── */
+  #wheel-panel {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 10px 24px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    z-index: 10;
+    position: relative;
+  }
+
+  .wheel-panel-top {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 10px;
+    margin-bottom: 12px;
+  }
+  .btn-add-item {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: 6px 12px; font-size: 11px; font-weight: bold; cursor: pointer;
+    display: flex; align-items: center; gap: 4px; transition: background 0.2s;
+  }
+  .btn-add-item:active { background: var(--border); }
+
+  /* Navegação da Categoria e Sub-Páginas */
+  .wheel-header {
+    width: 100%; max-width: 360px; display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 16px; padding: 0; min-height: 70px;
+  }
+  .nav-side { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 44px; }
+  .cat-title-container { flex: 1; display: flex; flex-direction: column; align-items: center; padding-top: 14px;}
+  .cat-title-container h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text); margin: 0; text-align: center; }
+  .dots-container { display: flex; gap: 5px; margin-top: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); transition: 0.2s;}
+  .dot.active { background: var(--accent); }
+
+  .btn-nav-cat {
+    background: var(--surface2); color: var(--text); border: none; width: 44px; height: 44px;
+    border-radius: 50%; font-size: 18px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); transition: background 0.2s;
+  }
+  .btn-nav-cat:active { background: var(--border); transform: scale(0.95); }
+  
+  .btn-sub-page {
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+    width: 26px; height: 26px; border-radius: 50%; font-size: 13px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .btn-sub-page:active { background: var(--border); }
+  .hidden { display: none !important; }
+
+  /* A Roda */
+  .wheel-container { position: relative; width: 330px; height: 330px; margin: 0 auto; }
+  .wheel {
+    width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    border: 3px solid var(--surface); transition: background 0.3s ease;
+  }
+  .wheel-hole {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 110px; height: 110px; background-color: var(--surface); border-radius: 50%;
+    border: 3px solid var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50;
+  }
+  .wheel-hole small { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .wheel-hole span { font-size: 26px; font-weight: bold; color: var(--accent); }
+
+  /* Fatias e Ícones */
+  .wheel-item {
+    position: absolute; top: 50%; left: 50%; width: 70px; height: 70px;
+    margin-top: -35px; margin-left: -35px; background: none; border: none; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; color: white; font-weight: 700; font-size: 11px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.8); z-index: 20; transition: transform 0.1s;
+    -webkit-touch-callout: none; /* Impede menu nativo longo */
+  }
+  .wheel-item:active { transform: scale(0.9) !important; }
+  .wheel-item .icon { font-size: 26px; margin-bottom: 2px; }
+
+  /* Checkmark de Item Adicionado - MODIFICADO */
+  .wheel-item.in-cart .overlay-check {
+    position: absolute; top: -5px; right: -5px; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; z-index: 30; pointer-events: none;
+    filter: drop-shadow(0px 2px 2px rgba(0,0,0,0.8));
+  }
+
+  /* ── LISTA DE ITENS ── */
+  #list-wrap {
+    flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column;
+    gap: 8px; z-index: 5; background: var(--bg);
+  }
+
+  .item-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center;
+  }
+  .item-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  
+  .item-subtotal-edit {
+    font-size: 15px; font-weight: 700; color: var(--accent); text-align: right;
+    cursor: pointer; text-decoration: underline dashed rgba(52, 211, 153, 0.4); padding: 4px; border-radius: 4px;
+  }
+  .item-subtotal-edit:active { background: var(--surface2); }
+  
+  .item-controls { display: flex; align-items: center; gap: 6px; }
+  .qty-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text); font-size: 20px; cursor: pointer;
+  }
+  .qty-display { font-size: 16px; font-weight: 700; min-width: 28px; text-align: center; }
+  .item-price-info { font-size: 12px; color: var(--muted); }
+  .del-btn {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--danger-dim); color: var(--danger); border: none; font-size: 18px; cursor: pointer;
+  }
+
+  /* ── MODAIS REUTILIZÁVEIS ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 9999;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  
+  .modal-box {
+    background: var(--surface); border-radius: 20px; padding: 24px 20px;
+    width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  }
+  .modal-box h3 { font-size: 18px; margin-bottom: 16px; color: var(--text); }
+  .modal-box p { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  
+  .input-group { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px;}
+  .input-group label { font-size: 12px; color: var(--muted); font-weight: 600;}
+  .input-group input, .input-group select {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; color: var(--text); font-size: 16px; outline: none;
+  }
+  .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
+
+  .modal-btns { display: flex; gap: 10px; margin-top: 24px;}
+  .modal-btns button {
+    flex: 1; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; border: none;
+  }
+  .btn-cancel { background: var(--surface2); color: var(--text); }
+  .btn-confirm { background: var(--accent); color: #022c22; }
+  .btn-danger { background: var(--danger); color: #fff; }
+
+  /* ── MODAL TECLADO ZERO DIGITAÇÃO COM QTD ── */
+  #modal-teclado { align-items: flex-end; padding: 0; }
+  #modal-teclado .numpad-container {
+    background: var(--surface); border-radius: 20px 20px 0 0; padding: 20px 24px;
+    width: 100%; max-width: 480px; transform: translateY(100%); transition: transform 0.3s;
+  }
+  #modal-teclado.open .numpad-container { transform: translateY(0); }
+  
+  .numpad-header-row {
+    display: flex; align-items: stretch; justify-content: space-between; margin-bottom: 20px; position: relative;
+  }
+  
+  /* Lado Esquerdo: Quantidade */
+  .np-qty-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;}
+  .btn-qty-np { background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; }
+  .btn-qty-np svg { width: 36px; height: 36px; }
+  .np-qty-val { font-size: 26px; font-weight: bold; color: var(--text); }
+
+  /* Lado Direito: Valores */
+  .np-val-col { flex: 1; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding-right: 36px; }
+  .np-title { font-size: 14px; color: var(--muted); margin-bottom: 2px; }
+  .np-subtotal { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .np-subtotal span { font-weight: bold; color: var(--text); }
+  .np-unit { font-size: 38px; font-weight: 800; color: var(--text); line-height: 1; }
+  
+  .btn-close-numpad {
+    position: absolute; right: -10px; top: -10px; background: var(--surface2); color: var(--text);
+    border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 14px; cursor: pointer;
+  }
+
+  .numpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .num-btn {
+    background: var(--surface2); color: var(--text); border: none; border-radius: 12px;
+    padding: 14px; font-size: 22px; font-weight: bold; cursor: pointer;
+  }
+  .num-btn:active { background: var(--border); }
+  .btn-del { background: var(--danger-dim); color: var(--danger); }
+  .btn-ok { background: var(--accent); color: #022c22; grid-column: span 3; font-size: 17px; margin-top: 4px; }
+
+  #empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); padding: 20px; text-align: center; }
+  #empty span { font-size: 40px; margin-bottom: 10px; }
+</style>
+</head>
+<body oncontextmenu="return false;"> <div id="app">
+  <div id="header">
+    <div id="header-left">
+      <span id="total-label">Total da compra</span>
+      <span id="total-value">R$ 0,00</span>
+      <span id="item-count">0 itens</span>
+    </div>
+    <button id="clear-btn" onclick="abrirModalZerar()">🗑 Zerar</button>
+  </div>
+
+  <div id="wheel-panel">
+    <div class="wheel-panel-top">
+      <button class="btn-add-item" onclick="abrirModalNovoItem()">+ Novo Item</button>
+    </div>
+    <div class="wheel-header">
+      <div class="nav-side">
+        <button class="btn-nav-cat" onclick="voltarCategoria()">❮</button>
+      </div>
+      <div class="cat-title-container">
+        <h2 id="cat-title">BÁSICOS</h2>
+        <div id="cat-dots" class="dots-container"></div>
+      </div>
+      <div class="nav-side">
+        <button class="btn-nav-cat" onclick="avancarCategoria()">❯</button>
+        <button id="btn-next-sub" class="btn-sub-page hidden" onclick="avancarSubPagina()">»</button>
+      </div>
+    </div>
+    
+    <div class="wheel-container">
+      <div class="wheel" id="wheel-items"></div>
+      <div class="wheel-hole">
+        <small>ITENS</small>
+        <span id="cat-count">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="list-wrap"></div>
+</div>
+
+<div class="modal-overlay" id="modal-teclado">
+  <div class="numpad-container">
+    <div class="numpad-header-row">
+      <div class="np-qty-col">
+        <button class="btn-qty-np" onclick="mudarQtdNumpad(1)">
+          <svg viewBox="0 0 24 24" stroke="#34d399" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5 L4 19 L20 19 Z"/></svg>
+        </button>
+        <span class="np-qty-val" id="np-qty-val">1</span>
+        <button class="btn-qty-np" onclick="mudarQtdNumpad(-1)">
+          <svg viewBox="0 0 24 24" stroke="#f87171" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19 L20 5 L4 5 Z"/></svg>
+        </button>
+      </div>
+      <div class="np-val-col">
+        <div class="np-title" id="numpad-title">🧂 Valor: Sal</div>
+        <div class="np-subtotal" id="numpad-subtotal">Subtotal: <span id="numpad-subtotal-val">R$ 0,00</span></div>
+        <div class="np-unit" id="numpad-display">R$ 0,00</div>
+      </div>
+      <button class="btn-close-numpad" onclick="fecharTeclado()">✕</button>
+    </div>
+
+    <div class="numpad-grid">
+      <button class="num-btn" onclick="digitar('1')">1</button>
+      <button class="num-btn" onclick="digitar('2')">2</button>
+      <button class="num-btn" onclick="digitar('3')">3</button>
+      <button class="num-btn" onclick="digitar('4')">4</button>
+      <button class="num-btn" onclick="digitar('5')">5</button>
+      <button class="num-btn" onclick="digitar('6')">6</button>
+      <button class="num-btn" onclick="digitar('7')">7</button>
+      <button class="num-btn" onclick="digitar('8')">8</button>
+      <button class="num-btn" onclick="digitar('9')">9</button>
+      <button class="num-btn btn-del" onclick="apagar()">⌫</button>
+      <button class="num-btn" onclick="digitar('0')">0</button>
+      <button class="num-btn btn-del" onclick="limpar()">C</button>
+      <button class="num-btn btn-ok" onclick="confirmarValor()">CONFIRMAR E ADICIONAR</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-outro">
+  <div class="modal-box">
+    <h3>Item Diversos</h3>
+    <div class="input-group">
+      <label>Qual o nome do produto?</label>
+      <input type="text" id="inp-outro-nome" placeholder="Ex: Melancia" autocomplete="off">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="fecharModalOutro()">Cancelar</button>
+      <button class="btn-confirm" onclick="confirmarOutro()">Continuar ➔</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-novo-item">
+  <div class="modal-box">
+    <h3>Adicionar à Roda</h3>
+    <div class="input-group">
+      <label>Nome do Produto</label>
+      <input type="text" id="inp-novo-nome" placeholder="Ex: Queijo" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label>Ícone (Emoji)</label>
+      <input type="text" id="inp-novo-icone" placeholder="Ex: 🧀" maxlength="2" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label>Categoria</label>
+      <select id="sel-novo-cat" onchange="verificarNovaCategoria()"></select>
+    </div>
+    <div class="input-group hidden" id="nova-cat-container">
+      <label>Nome da Nova Categoria</label>
+      <input type="text" id="inp-nova-cat-nome" placeholder="Ex: HORTIFRUTI" autocomplete="off">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="fecharModalNovoItem()">Cancelar</button>
+      <button class="btn-confirm" onclick="salvarNovoItem()">Salvar Item</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-editar-roda">
+  <div class="modal-box">
+    <h3>Editar Item da Roda</h3>
+    <div class="input-group">
+      <label>Nome do Produto</label>
+      <input type="text" id="inp-edit-nome" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label>Ícone (Emoji)</label>
+      <input type="text" id="inp-edit-icone" maxlength="2" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label>Mover para Categoria</label>
+      <select id="sel-edit-cat"></select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-danger" onclick="excluirItemRoda()">Excluir</button>
+      <button class="btn-cancel" onclick="fecharModalEditarRoda()">Cancelar</button>
+      <button class="btn-confirm" onclick="salvarEdicaoRoda()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-zerar">
+  <div class="modal-box">
+    <h3>Zerar carrinho?</h3>
+    <p>Todos os itens serão removidos. Isso não pode ser desfeito.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="fecharModalZerar()">Cancelar</button>
+      <button class="btn-danger" onclick="clearAll()">Zerar tudo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// === DADOS DA RODA ===
+const categoriasPadrao = [
+  { nome: "BÁSICOS", itens: [ { nome: "Arroz", icon: "🍚" }, { nome: "Feijão", icon: "🫘" }, { nome: "Açúcar", icon: "🍬" }, { nome: "Far. Trigo", icon: "🌾" }, { nome: "Far. Mesa", icon: "🥣" }, { nome: "Sal", icon: "🧂" } ] },
+  { nome: "MERCADO", itens: [ { nome: "Óleo", icon: "🛢️" }, { nome: "Molho Tomate", icon: "🥫" }, { nome: "Macarrão", icon: "🍝" }, { nome: "Margarina", icon: "🧈" }, { nome: "Creme Leite", icon: "🥛" }, { nome: "Leite Cond.", icon: "🍮" } ] },
+  { nome: "LIMPEZA E HIGIENE", itens: [ { nome: "Sabão Pó", icon: "🫧" }, { nome: "Detergente", icon: "🧴" }, { nome: "Desinfetante", icon: "🧽" }, { nome: "Sabonete", icon: "🧼" }, { nome: "Pasta Dente", icon: "🦷" }, { nome: "Papel Hig.", icon: "🧻" } ] },
+  { nome: "DIVERSOS", itens: [ { nome: "Café", icon: "☕" }, { nome: "Biscoito", icon: "🍪" }, { nome: "Maionese", icon: "🥚" }, { nome: "Batata Palha", icon: "🍟" }, { nome: "Milho", icon: "🌽" }, { nome: "Inseticida", icon: "🦟" }, { nome: "Pão Queijo", icon: "🧀" }, { nome: "Outro", icon: "➕" } ] }
+];
+
+let categorias = [];
+let categoriaAtualIndex = 0;
+let subPaginaAtual = 0; 
+const WHEEL_COLORS = ['#ef4444', '#3b82f6', '#8b5cf6', '#64748b', '#ec4899', '#f59e0b', '#10b981', '#f43f5e', '#06b6d4', '#84cc16'];
+
+function loadCategorias() {
+  try {
+    const saved = localStorage.getItem('carrinho_categorias');
+    if (saved) categorias = JSON.parse(saved);
+    else categorias = JSON.parse(JSON.stringify(categoriasPadrao));
+  } catch(e) { categorias = categoriasPadrao; }
+}
+
+function saveCategorias() {
+  localStorage.setItem('carrinho_categorias', JSON.stringify(categorias));
+}
+
+// === ESTADO DO CARRINHO E TECLADO ===
+const STORAGE_KEY = 'carrinho_items';
+let items = [];
+let nextId = 1;
+
+let produtoSendoEditado = null; 
+let editandoHistoricoId = null; // Para saber se estamos criando ou editando um item da lista
+let valorDigitado = 0;
+let qtdNumpad = 1; // Controle da qtd dentro do numpad
+
+let itemEdicaoRoda = null; // Para edição de itens com clique longo
+
+// === LÓGICA DO CARRINHO ===
+function loadCart() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const data = JSON.parse(saved);
+      items = data.items || [];
+      nextId = data.nextId || (items.length ? Math.max(...items.map(i=>i.id)) + 1 : 1);
+    }
+  } catch(e) {}
+}
+
+function saveCart() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ items, nextId })); }
+function fmt(val) { return 'R$ ' + val.toFixed(2).replace('.', ','); }
+
+function renderCart() {
+  const wrap = document.getElementById('list-wrap');
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const count = items.reduce((s, i) => s + i.qty, 0);
+
+  document.getElementById('total-value').textContent = fmt(total);
+  document.getElementById('item-count').textContent = count === 0 ? '0 itens' : count === 1 ? '1 item' : `${count} itens`;
+  document.getElementById('cat-count').textContent = count;
+
+  if (items.length === 0) {
+    wrap.innerHTML = `<div id="empty"><span>🛒</span><p>Carrinho vazio.<br>Selecione um produto acima.</p></div>`;
+    renderWheel(); // Re-renderiza a roda para atualizar os checkmarks
+    return;
+  }
+
+  wrap.innerHTML = items.map(item => `
+    <div class="item-card">
+      <div class="item-name">${item.icon} ${item.name}</div>
+      <div class="item-subtotal-edit" onclick="abrirEdicaoHistorico(${item.id})">
+        ${fmt(item.price * item.qty)} ✏️
+      </div>
+      <div class="item-controls">
+        <button class="qty-btn" onclick="changeQty(${item.id}, -1)">−</button>
+        <span class="qty-display">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${item.id}, +1)">+</button>
+        <span class="item-price-info">× ${fmt(item.price)}</span>
+      </div>
+      <button class="del-btn" onclick="removeItem(${item.id})">✕</button>
+    </div>
+  `).join('');
+  
+  renderWheel(); // Atualiza checkmarks na roda
+}
+
+function changeQty(id, delta) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item.qty = Math.max(1, item.qty + delta);
+  saveCart(); renderCart();
+}
+
+function removeItem(id) {
+  items = items.filter(i => i.id !== id);
+  saveCart(); renderCart();
+}
+
+// === LÓGICA DA RODA DINÂMICA ===
+function renderWheel() {
+  const cat = categorias[categoriaAtualIndex];
+  document.getElementById('cat-title').textContent = cat.nome;
+  
+  const totalItensCat = cat.itens.length;
+  const maxPages = Math.ceil(totalItensCat / 6);
+  
+  if (subPaginaAtual >= maxPages) subPaginaAtual = 0;
+  if (subPaginaAtual < 0) subPaginaAtual = maxPages - 1;
+
+  const dotsContainer = document.getElementById('cat-dots');
+  dotsContainer.innerHTML = '';
+  const btnNextSub = document.getElementById('btn-next-sub');
+  
+  if (maxPages > 1) {
+      for (let i = 0; i < maxPages; i++) {
+          const d = document.createElement('div');
+          d.className = i === subPaginaAtual ? 'dot active' : 'dot';
+          dotsContainer.appendChild(d);
+      }
+      btnNextSub.classList.remove('hidden');
+  } else {
+      btnNextSub.classList.add('hidden');
+  }
+
+  const wheel = document.getElementById('wheel-items');
+  wheel.innerHTML = ''; 
+  
+  const startIndex = subPaginaAtual * 6;
+  const currentItems = cat.itens.slice(startIndex, startIndex + 6);
+  const n = currentItems.length;
+  
+  if(n === 0) return;
+
+  const angle = 360 / n;
+  let gradientStr = [];
+
+  currentItems.forEach((item, index) => {
+    const color = WHEEL_COLORS[index % WHEEL_COLORS.length];
+    gradientStr.push(`${color} ${index * angle}deg ${(index + 1) * angle}deg`);
+
+    const sliceCenterAngle = (index * angle) + (angle / 2);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wheel-item';
+    
+    // Verifica se já está no carrinho
+    const inCart = items.some(i => i.name === item.nome);
+    if(inCart) btn.classList.add('in-cart');
+    
+    btn.style.transform = `rotate(${sliceCenterAngle}deg) translateY(-115px) rotate(-${sliceCenterAngle}deg)`;
+    
+    let innerH = `<span class="icon">${item.icon}</span><span class="label">${item.nome}</span>`;
+    if(inCart) innerH += `<div class="overlay-check">✅</div>`;
+    btn.innerHTML = innerH;
+    
+    // Lógica Segurar vs Clicar
+    let pressTimer;
+    let isLongPress = false;
+    
+    btn.onpointerdown = (e) => {
+        if(inCart) return; // Impede edição se o item já estiver no carrinho
+        if(item.nome === "Outro") return; // "Outro" não edita
+        isLongPress = false;
+        pressTimer = setTimeout(() => {
+            isLongPress = true;
+            abrirModalEditarRoda(categoriaAtualIndex, startIndex + index, item);
+        }, 1200); // 1.2 segundos segurando
+    };
+    btn.onpointerup = () => clearTimeout(pressTimer);
+    btn.onpointerleave = () => clearTimeout(pressTimer);
+    
+    btn.onclick = (e) => {
+      if(isLongPress) { e.preventDefault(); return; } // Ignora clique se foi segurado
+      if(inCart) return; // Impede adição duplicada/abrir modal se já estiver no carrinho
+      if (item.nome === "Outro") abrirModalOutro(item.icon);
+      else abrirTecladoParaNovo(item.nome, item.icon);
+    };
+    
+    wheel.appendChild(btn);
+  });
+
+  if (n === 1) wheel.style.background = WHEEL_COLORS[0];
+  else wheel.style.background = `conic-gradient(${gradientStr.join(', ')})`;
+}
+
+window.avancarCategoria = function() {
+  categoriaAtualIndex++;
+  if (categoriaAtualIndex >= categorias.length) categoriaAtualIndex = 0;
+  subPaginaAtual = 0; renderWheel();
+};
+window.voltarCategoria = function() {
+  categoriaAtualIndex--;
+  if (categoriaAtualIndex < 0) categoriaAtualIndex = categorias.length - 1;
+  subPaginaAtual = 0; renderWheel();
+};
+window.avancarSubPagina = function() {
+  subPaginaAtual++; renderWheel(); 
+};
+
+// === EDIÇÃO DE ITEM NA RODA (CLIQUE LONGO) ===
+window.abrirModalEditarRoda = function(catIdx, itemIdx, itemData) {
+    itemEdicaoRoda = { catIdx, itemIdx };
+    const modal = document.getElementById('modal-editar-roda');
+    document.getElementById('inp-edit-nome').value = itemData.nome;
+    document.getElementById('inp-edit-icone').value = itemData.icon;
+    
+    const selCat = document.getElementById('sel-edit-cat');
+    selCat.innerHTML = categorias.map((c, i) => `<option value="${i}">${c.nome}</option>`).join('');
+    selCat.value = catIdx;
+    
+    modal.classList.add('open');
+};
+
+window.fecharModalEditarRoda = function() {
+    document.getElementById('modal-editar-roda').classList.remove('open');
+    itemEdicaoRoda = null;
+};
+
+window.excluirItemRoda = function() {
+    if(!itemEdicaoRoda) return;
+    const cat = categorias[itemEdicaoRoda.catIdx];
+    cat.itens.splice(itemEdicaoRoda.itemIdx, 1);
+    saveCategorias();
+    fecharModalEditarRoda();
+    renderWheel();
+};
+
+window.salvarEdicaoRoda = function() {
+    if(!itemEdicaoRoda) return;
+    const novoNome = document.getElementById('inp-edit-nome').value.trim();
+    const novoIcon = document.getElementById('inp-edit-icone').value.trim() || '📦';
+    const novaCatIdx = parseInt(document.getElementById('sel-edit-cat').value);
+    
+    if(!novoNome) return alert("Nome inválido");
+
+    // Remove do local antigo
+    const catAntiga = categorias[itemEdicaoRoda.catIdx];
+    const itemExtraido = catAntiga.itens.splice(itemEdicaoRoda.itemIdx, 1)[0];
+    itemExtraido.nome = novoNome;
+    itemExtraido.icon = novoIcon;
+
+    // Coloca no novo local
+    const catNova = categorias[novaCatIdx];
+    const outroItemIdx = catNova.itens.findIndex(i => i.nome === "Outro");
+    
+    if(outroItemIdx !== -1) catNova.itens.splice(outroItemIdx, 0, itemExtraido); // Antes do Outro
+    else catNova.itens.push(itemExtraido); // No fim se nao tiver Outro
+
+    saveCategorias();
+    fecharModalEditarRoda();
+    
+    categoriaAtualIndex = novaCatIdx; // Pula pra tela que foi editado
+    renderWheel();
+};
+
+// === ADICIONAR "OUTRO" E "NOVO ITEM PERMANENTE" (Mantido igual) ===
+window.abrirModalOutro = function(icone) {
+  document.getElementById('modal-outro').classList.add('open');
+  document.getElementById('inp-outro-nome').value = '';
+  document.getElementById('inp-outro-nome').focus();
+  produtoSendoEditado = { icon: icone }; 
+};
+window.fecharModalOutro = function() { document.getElementById('modal-outro').classList.remove('open'); };
+window.confirmarOutro = function() {
+  const nome = document.getElementById('inp-outro-nome').value.trim() || "Diversos";
+  fecharModalOutro(); abrirTecladoParaNovo(nome, produtoSendoEditado.icon);
+};
+
+window.abrirModalNovoItem = function() {
+  const modal = document.getElementById('modal-novo-item');
+  const selCat = document.getElementById('sel-novo-cat');
+  let options = categorias.map((c, i) => `<option value="${i}">${c.nome}</option>`).join('');
+  options += `<option value="nova" style="font-weight:bold; color:var(--accent);">+ CRIAR NOVA CATEGORIA</option>`;
+  selCat.innerHTML = options; selCat.value = categoriaAtualIndex;
+  
+  document.getElementById('inp-novo-nome').value = ''; document.getElementById('inp-novo-icone').value = '';
+  document.getElementById('inp-nova-cat-nome').value = ''; document.getElementById('nova-cat-container').classList.add('hidden');
+  modal.classList.add('open');
+};
+window.fecharModalNovoItem = function() { document.getElementById('modal-novo-item').classList.remove('open'); };
+window.verificarNovaCategoria = function() {
+  const sel = document.getElementById('sel-novo-cat').value;
+  if (sel === 'nova') document.getElementById('nova-cat-container').classList.remove('hidden');
+  else document.getElementById('nova-cat-container').classList.add('hidden');
+};
+
+window.salvarNovoItem = function() {
+  const nome = document.getElementById('inp-novo-nome').value.trim();
+  const icon = document.getElementById('inp-novo-icone').value.trim() || '📦';
+  let catValue = document.getElementById('sel-novo-cat').value;
+
+  if(!nome) return alert('Digite o nome.');
+  let catReference;
+
+  if (catValue === 'nova') {
+     const novaCatNome = document.getElementById('inp-nova-cat-nome').value.trim();
+     if(!novaCatNome) return alert('Digite o nome da nova categoria.');
+     categorias.push({ nome: novaCatNome.toUpperCase(), itens: [ { nome, icon }, { nome: "Outro", icon: "➕" } ] });
+     catReference = categorias.length - 1;
+  } else {
+     catReference = parseInt(catValue);
+     const cat = categorias[catReference];
+     const outroItem = cat.itens.find(i => i.nome === "Outro");
+     cat.itens = cat.itens.filter(i => i.nome !== "Outro");
+     cat.itens.push({ nome, icon });
+     if (outroItem) cat.itens.push(outroItem); else cat.itens.push({ nome: "Outro", icon: "➕" });
+  }
+
+  saveCategorias(); fecharModalNovoItem();
+  categoriaAtualIndex = catReference;
+  const newItemIndex = categorias[categoriaAtualIndex].itens.length - 2;
+  subPaginaAtual = Math.max(0, Math.floor(newItemIndex / 6));
+  renderWheel();
+};
+
+
+// === LÓGICA DO TECLADO ZERO-DIGITAÇÃO (RENOVADO COM QTD) ===
+window.abrirTecladoParaNovo = function(nome, icone) {
+  editandoHistoricoId = null; // Criando novo
+  produtoSendoEditado = { nome, icone };
+  valorDigitado = 0;
+  qtdNumpad = 1;
+  
+  document.getElementById('numpad-title').innerText = `${icone} Valor: ${nome}`;
+  atualizarDisplay();
+  document.getElementById('modal-teclado').classList.add('open');
+};
+
+window.abrirEdicaoHistorico = function(id) {
+    const itemCart = items.find(i => i.id === id);
+    if(!itemCart) return;
+    
+    editandoHistoricoId = id;
+    produtoSendoEditado = { nome: itemCart.name, icone: itemCart.icon };
+    qtdNumpad = itemCart.qty;
+    valorDigitado = Math.round(itemCart.price * 100); // Converte para centavos pro teclado
+    
+    document.getElementById('numpad-title').innerText = `Editar: ${itemCart.name}`;
+    atualizarDisplay();
+    document.getElementById('modal-teclado').classList.add('open');
+};
+
+window.fecharTeclado = function() {
+  document.getElementById('modal-teclado').classList.remove('open');
+  produtoSendoEditado = null;
+  editandoHistoricoId = null;
+};
+
+// Controles de Qtd dentro do Numpad
+window.mudarQtdNumpad = function(delta) {
+    qtdNumpad = Math.max(1, qtdNumpad + delta);
+    atualizarDisplay();
+};
+
+window.digitar = function(num) {
+  if (valorDigitado.toString().length < 6) {
+    valorDigitado = parseInt(valorDigitado.toString() + num);
+    atualizarDisplay();
+  }
+};
+window.apagar = function() {
+  const valStr = valorDigitado.toString();
+  valorDigitado = valStr.length > 1 ? parseInt(valStr.slice(0, -1)) : 0;
+  atualizarDisplay();
+};
+window.limpar = function() { valorDigitado = 0; atualizarDisplay(); };
+
+function atualizarDisplay() {
+  const valorDecimal = valorDigitado / 100;
+  const subtotal = valorDecimal * qtdNumpad;
+  
+  document.getElementById('np-qty-val').innerText = qtdNumpad;
+  document.getElementById('numpad-display').innerText = valorDecimal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  document.getElementById('numpad-subtotal-val').innerText = subtotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+window.confirmarValor = function() {
+  const valorDecimal = valorDigitado / 100;
+  
+  if (valorDecimal > 0 && produtoSendoEditado) {
+    if (editandoHistoricoId !== null) {
+        // Atualiza item existente
+        const itemEdit = items.find(i => i.id === editandoHistoricoId);
+        if(itemEdit) {
+            itemEdit.price = valorDecimal;
+            itemEdit.qty = qtdNumpad;
+        }
+    } else {
+        // Adiciona novo item
+        items.unshift({
+          id: nextId++,
+          name: produtoSendoEditado.nome,
+          icon: produtoSendoEditado.icone,
+          qty: qtdNumpad,
+          price: valorDecimal
+        });
+    }
+    
+    saveCart();
+    renderCart(); // Isso atualiza a lista e o Checkmark da roda!
+    fecharTeclado();
+    
+    setTimeout(() => { document.getElementById('list-wrap').scrollTop = 0; }, 50);
+  } else {
+    alert("Digite um valor maior que zero!");
+  }
+};
+
+// === ZERAR CARRINHO ===
+window.abrirModalZerar = function() { if (items.length > 0) document.getElementById('modal-zerar').classList.add('open'); };
+window.fecharModalZerar = function() { document.getElementById('modal-zerar').classList.remove('open'); };
+window.clearAll = function() { items = []; nextId = 1; saveCart(); renderCart(); fecharModalZerar(); };
+
+// === TECLADO FÍSICO DESKTOP ===
+document.addEventListener('keydown', (e) => {
+  const modalTeclado = document.getElementById('modal-teclado');
+  const modalOutro = document.getElementById('modal-outro');
+  
+  if (modalOutro.classList.contains('open') && e.key === 'Enter') { confirmarOutro(); return; }
+  if (!modalTeclado.classList.contains('open')) return;
+  
+  if (e.key >= '0' && e.key <= '9') digitar(e.key);
+  else if (e.key === 'Backspace') apagar();
+  else if (e.key === 'Enter') confirmarValor();
+  else if (e.key === 'Escape') fecharTeclado();
+});
+
+// === INICIALIZAÇÃO ===
+loadCategorias();
+loadCart();
+renderCart();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}) );
+}
+</script>
+</body>
+</html>
